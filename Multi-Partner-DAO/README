@@ -1,0 +1,329 @@
+# Decentralized Partnership Management Protocol (DPMP)
+
+A comprehensive smart contract system for automating business partnerships on the Stacks blockchain using Clarity.
+
+## Overview
+
+DPMP is a blockchain-based solution for managing business partnerships, providing transparent governance, automated profit distribution, and democratic decision-making. The protocol supports multi-partner organizations with configurable voting thresholds and comprehensive activity tracking.
+
+## Features
+
+### Core Capabilities
+- **Partnership Creation**: Establish new business partnerships with customizable parameters
+- **Partner Management**: Add new partners with defined capital contributions and profit shares
+- **Governance System**: Democratic proposal and voting mechanism for partnership decisions
+- **Financial Tracking**: Complete treasury management with deposit and withdrawal tracking
+- **Activity Logging**: Comprehensive audit trail of all partnership activities
+- **Flexible Profit Distribution**: Support for equal and proportional distribution models
+
+### Key Highlights
+- Support for up to 50 partners per partnership
+- Configurable governance thresholds (1-100%)
+- Time-bound voting periods (1 day to 1 week)
+- Multi-category proposal system
+- Real-time activity logging
+- Enhanced voting power calculation
+
+## Technical Specifications
+
+### Constants
+
+#### System Configuration
+- `MINIMUM-VOTING-DURATION`: 144 blocks (~1 day)
+- `MAXIMUM-VOTING-DURATION`: 1008 blocks (~1 week)
+- `MAXIMUM-PARTNERS-LIMIT`: 50 partners
+- `MAXIMUM-CAPITAL-AMOUNT`: 1 trillion micro-STX
+
+#### Partnership Status
+- `active`: Partnership is operational
+- `dissolved`: Partnership has been terminated
+- `pending`: Partnership awaiting activation
+
+#### Profit Distribution Models
+- `equal`: Equal distribution among all partners
+- `proportional`: Distribution based on profit share percentages
+
+#### Proposal Types
+- `capital-injection`: Request for additional capital
+- `profit-distribution`: Profit allocation proposals
+- `amendment`: Partnership agreement modifications
+- `partner-removal`: Remove a partner from the partnership
+- `dissolution`: Terminate the partnership
+
+## Data Structures
+
+### Partnership Registry
+Stores core partnership information:
+- Partnership name and creation block
+- Current status and capital committed
+- Active partner count
+- Distribution model and governance threshold
+- Last activity timestamp
+
+### Partner Registry
+Tracks individual partner details:
+- Capital contributions (initial and total)
+- Profit share percentage
+- Membership start block
+- Partner status and last interaction
+
+### Partnership Treasury
+Manages financial data:
+- Current balance
+- Total deposits and withdrawals
+- Reserved funds
+- Last balance update
+
+### Governance Proposals
+Records all proposals:
+- Creator and proposal details
+- Category and requested amount
+- Voting timeline and deadline
+- Execution status
+- Vote tallies (in favor, against, total power used)
+
+### Activity Log
+Comprehensive audit trail of all partnership events
+
+## Public Functions
+
+### Partnership Management
+
+#### `establish-new-partnership`
+Creates a new business partnership.
+
+**Parameters:**
+- `partnership-name`: Name of the partnership (1-100 chars)
+- `profit-distribution-model`: "equal" or "proportional"
+- `governance-threshold-percentage`: Voting threshold (1-100)
+- `initial-capital-contribution`: Starting capital amount
+
+**Returns:** Partnership ID
+
+**Example:**
+```clarity
+(establish-new-partnership "Tech Ventures LLC" "proportional" u60 u1000000)
+```
+
+#### `invite-new-partnership-member`
+Adds a new partner to an existing partnership.
+
+**Parameters:**
+- `partnership-id`: Target partnership ID
+- `new-partner-address`: Principal address of new partner
+- `capital-contribution-amount`: Capital they're contributing
+- `assigned-profit-share-percentage`: Their profit share (1-100)
+
+**Returns:** `(ok true)` on success
+
+**Requirements:**
+- Caller must be an active partner
+- Partnership must be active
+- New address cannot already be a partner
+- Cannot exceed 50 partners limit
+
+### Governance Functions
+
+#### `submit-governance-proposal`
+Creates a new proposal for partnership vote.
+
+**Parameters:**
+- `partnership-id`: Target partnership ID
+- `proposal-title`: Title (1-100 chars)
+- `proposal-description`: Description (1-500 chars)
+- `proposal-category`: One of the predefined proposal types
+- `requested-amount`: Amount requested (if applicable)
+- `target-recipient`: Optional recipient principal
+- `voting-duration-blocks`: Voting period (144-1008 blocks)
+
+**Returns:** Proposal ID
+
+#### `cast-proposal-vote`
+Records a vote on an active proposal.
+
+**Parameters:**
+- `partnership-id`: Target partnership ID
+- `proposal-id`: Target proposal ID
+- `vote-in-favor`: `true` for yes, `false` for no
+
+**Returns:** `(ok true)` on success
+
+**Requirements:**
+- Voter must be an active partner
+- Cannot vote twice on same proposal
+- Must vote before deadline
+
+#### `execute-approved-proposal`
+Executes a proposal that has passed the voting threshold.
+
+**Parameters:**
+- `partnership-id`: Target partnership ID
+- `proposal-id`: Target proposal ID
+
+**Returns:** `(ok true)` on success
+
+**Requirements:**
+- Voting period must be ended
+- Must meet governance threshold
+- Cannot execute twice
+
+### Financial Functions
+
+#### `distribute-partnership-profits`
+Distributes profits to partnership members.
+
+**Parameters:**
+- `partnership-id`: Target partnership ID
+- `total-profit-amount`: Amount to distribute
+
+**Returns:** `(ok true)` on success
+
+**Requirements:**
+- Caller must be active partner
+- Partnership must be active
+- Sufficient treasury balance
+
+## Read-Only Functions
+
+### Query Functions
+
+- `get-partnership-details`: Retrieve partnership information
+- `get-partner-membership-info`: Get partner details
+- `get-partnership-financial-status`: View treasury data
+- `get-proposal-information`: Get proposal details
+- `get-partner-vote-details`: Check how a partner voted
+- `check-active-partner-status`: Verify partner status
+- `get-partner-voting-power`: Get partner's voting power
+- `get-total-partnership-voting-power`: Calculate total voting power
+- `get-partnership-member-by-index`: Get partner at specific index
+- `get-partnership-member-count`: Get total member count
+- `get-partnership-activity`: Retrieve activity log entry
+
+### Global Queries
+
+- `get-next-partnership-id`: Next available partnership ID
+- `get-next-proposal-id`: Next available proposal ID
+- `get-total-active-partnerships`: Count of active partnerships
+
+## Error Codes
+
+| Code | Error | Description |
+|------|-------|-------------|
+| u1001 | ERR-UNAUTHORIZED-ACCESS | Caller lacks permissions |
+| u1002 | ERR-PARTNERSHIP-ALREADY-EXISTS | Duplicate partnership/partner |
+| u1003 | ERR-PARTNERSHIP-NOT-FOUND | Invalid partnership ID |
+| u1004 | ERR-NOT-ACTIVE-PARTNER | Caller is not an active partner |
+| u1005 | ERR-INVALID-PERCENTAGE-VALUE | Percentage out of valid range |
+| u1006 | ERR-INSUFFICIENT-BALANCE | Not enough funds in treasury |
+| u1007 | ERR-PROPOSAL-ALREADY-EXISTS | Duplicate proposal |
+| u1008 | ERR-PROPOSAL-NOT-FOUND | Invalid proposal ID |
+| u1009 | ERR-DUPLICATE-VOTE-ATTEMPT | Already voted on proposal |
+| u1010 | ERR-VOTING-PERIOD-ENDED | Voting deadline passed |
+| u1011 | ERR-PARTNERSHIP-IS-DISSOLVED | Partnership is inactive |
+| u1012 | ERR-INSUFFICIENT-PARTNERS | Not enough partners |
+| u1013 | ERR-PROPOSAL-ALREADY-EXECUTED | Proposal already executed |
+| u1014 | ERR-VOTING-STILL-ACTIVE | Voting period not ended |
+| u1015 | ERR-PROPOSAL-FAILED-THRESHOLD | Insufficient votes to pass |
+| u1016 | ERR-INVALID-VOTING-DURATION | Invalid voting period length |
+| u1017 | ERR-PARTNER-LIMIT-EXCEEDED | Too many partners |
+| u1018 | ERR-INVALID-CAPITAL-AMOUNT | Invalid capital amount |
+| u1019 | ERR-INVALID-INPUT | Invalid input parameter |
+| u1020 | ERR-EMPTY-STRING | Empty string provided |
+
+## Usage Examples
+
+### Creating a Partnership
+
+```clarity
+;; Create a new partnership with 60% governance threshold
+(contract-call? .dpmp establish-new-partnership 
+  "Digital Ventures" 
+  "proportional" 
+  u60 
+  u5000000)
+```
+
+### Adding a Partner
+
+```clarity
+;; Add a new partner with 25% profit share
+(contract-call? .dpmp invite-new-partnership-member 
+  u1 
+  'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7 
+  u2000000 
+  u25)
+```
+
+### Creating and Voting on Proposals
+
+```clarity
+;; Submit a profit distribution proposal
+(contract-call? .dpmp submit-governance-proposal
+  u1
+  "Q4 Profit Distribution"
+  "Distribute 1M STX profits to partners based on shares"
+  "profit-distribution"
+  u1000000
+  none
+  u288) ;; 2 days voting period
+
+;; Vote on proposal
+(contract-call? .dpmp cast-proposal-vote u1 u1 true)
+
+;; Execute after voting period
+(contract-call? .dpmp execute-approved-proposal u1 u1)
+```
+
+### Querying Data
+
+```clarity
+;; Get partnership details
+(contract-call? .dpmp get-partnership-details u1)
+
+;; Check partner status
+(contract-call? .dpmp check-active-partner-status 
+  u1 
+  'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7)
+
+;; Get voting power
+(contract-call? .dpmp get-partner-voting-power 
+  u1 
+  'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7)
+```
+
+## Security Considerations
+
+### Input Validation
+- All string inputs validated for non-empty and length constraints
+- Principal addresses validated to prevent contract address usage
+- Numeric values validated against defined ranges
+- Proposal categories restricted to predefined types
+
+### Access Control
+- Only active partners can perform partnership actions
+- Partnership status checked before operations
+- Double-voting prevented through vote tracking
+- Execution restricted to proposals meeting threshold
+
+### Financial Safety
+- Treasury balance verified before withdrawals
+- Capital amounts validated against maximum limits
+- Reserved funds tracking for future enhancement
+- Complete audit trail of all transactions
+
+## Limitations
+
+### Current Constraints
+- Maximum 5 partners supported in voting power calculation (can be extended)
+- No automatic profit distribution (manual trigger required)
+- No partner removal implementation (proposal type defined but not executed)
+- No actual STX transfers (would require integration with stx-transfer)
+
+### Future Enhancements
+- Extend voting power calculation for more partners
+- Implement automatic profit distribution based on shares
+- Add partner removal execution logic
+- Integrate actual STX token transfers
+- Add multi-signature requirements for high-value operations
+- Implement time-locked operations
+- Add delegation capabilities
